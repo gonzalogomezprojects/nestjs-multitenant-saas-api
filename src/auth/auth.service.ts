@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import {
   ForbiddenException,
   Injectable,
@@ -130,6 +127,14 @@ export class AuthService {
       throw new ForbiddenException('Refresh token revoked');
     }
 
+    if (row.expiresAt < new Date()) {
+      await this.prisma.refreshToken.update({
+        where: { jti: payload.jti },
+        data: { revokedAt: new Date() },
+      });
+      throw new ForbiddenException('Refresh token expired');
+    }
+
     const match = await argon2.verify(row.tokenHash, params.refreshToken);
     if (!match) {
       await this.prisma.refreshToken.updateMany({
@@ -192,16 +197,21 @@ export class AuthService {
   }
 
   async loginPlatform(params: { email: string; password: string }) {
-    const user = await this.prisma.user.findFirst({
+    const users = await this.prisma.user.findMany({
       where: {
         email: params.email,
         role: 'SUPER_ADMIN',
         isActive: true,
       },
       select: { id: true, tenantId: true, role: true, passwordHash: true },
+      take: 2,
     });
 
-    if (!user) throw new UnauthorizedException('Invalid platform credentials');
+    const [user] = users;
+
+    if (users.length !== 1 || !user) {
+      throw new UnauthorizedException('Invalid platform credentials');
+    }
 
     const ok = await argon2.verify(user.passwordHash, params.password);
     if (!ok) throw new UnauthorizedException('Invalid platform credentials');

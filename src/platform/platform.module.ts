@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
 import { PlatformService } from './platform.service';
-import { PrismaService } from 'src/prisma/prisma.service';
 import { PlatformAuthController } from './platform-auth.controller';
-import { AuthModule } from 'src/auth/auth.module';
+import { AuthModule } from '../auth/auth.module';
+import { RootHostGuard } from '../auth/guards/root-host.guard';
 
 @Module({
   imports: [AuthModule],
   controllers: [PlatformController, PlatformAuthController],
-  providers: [PlatformService, PrismaService],
+  providers: [PlatformService, RootHostGuard],
 })
 export class PlatformModule {}

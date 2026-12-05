@@ -4,6 +4,7 @@ import {
   NestModule,
   RequestMethod,
 } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
@@ -11,8 +12,6 @@ import configuration from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
 import { LoggingModule } from './logging/logging.module';
 import { PrismaModule } from './prisma/prisma.module';
-import { HealthService } from './health/health.service';
-import { HealthController } from './health/health.controller';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { TenantResolverMiddleware } from './tenant/tenant-resolver.middleware';
@@ -28,6 +27,13 @@ import { TenancyModule } from './common/tenancy/tenancy.module';
       validationSchema: envValidationSchema,
       cache: true,
     }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'auth',
+        ttl: 60_000,
+        limit: 5,
+      },
+    ]),
     LoggingModule,
     PrismaModule,
     HealthModule,
@@ -36,8 +42,8 @@ import { TenancyModule } from './common/tenancy/tenancy.module';
     PlatformModule,
     TenancyModule,
   ],
-  controllers: [AppController, HealthController],
-  providers: [AppService, HealthService],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

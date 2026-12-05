@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { JwtPayload } from 'src/auth/types/jwt-payload';
+import type { JwtPayload } from '../../auth/types/jwt-payload';
 
 type AuthRequest = Request & {
   user?: JwtPayload;

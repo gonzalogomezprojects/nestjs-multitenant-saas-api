@@ -7,9 +7,9 @@ Este roadmap centraliza la visión para convertir este template en un producto d
 ## 🛡️ FASE 1: Blindaje y Seguridad (Prioridad Máxima)
 *Objetivo: Asegurar que el aislamiento multi-tenant sea infranqueable y la API sea resiliente.*
 
-- [ ] **Global Tenancy Enforcement**:
+- [x] **Global Tenancy Enforcement**:
   - Implementar un mecanismo (ej. AsyncLocalStorage o Interceptor) para que el `tenantId` esté disponible globalmente sin pasarlo manualmente por cada capa.
-- [ ] **Rate Limiting (Throttler)**:
+- [x] **Rate Limiting (Throttler)**:
   - Implementar `@nestjs/throttler` (Ref: AUTH_TODO #3).
 - [ ] **Resource Ownership Guard**:
   - Crear un Guard genérico que valide `resource.tenantId === request.tenantId` para operaciones de ID (Ref: CLIENTS_TODO #30).

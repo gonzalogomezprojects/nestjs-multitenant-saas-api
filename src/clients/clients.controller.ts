@@ -8,13 +8,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
-import { TenantMatchGuard } from 'src/auth/guards/tenant-match.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { TenantMatchGuard } from '../auth/guards/tenant-match.guard';
 import { ClientsService } from './clients.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 import { QueryClientsDto } from './dto/query-client.dto';
-import { CurrentTenant } from 'src/common/decorators/current-tenant.decorator';
+import { CurrentTenant } from '../common/decorators/current-tenant.decorator';
 
 @UseGuards(JwtAuthGuard, TenantMatchGuard)
 @Controller('clients')

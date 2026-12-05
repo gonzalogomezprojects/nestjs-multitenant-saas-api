@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -38,9 +37,13 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ adapter });
   try {
     const tenantId = 't1';
-    const email = 'a@a.com';
-    const passwordPlain = 'pass';
+    const tenantSlug = 'acme';
+    const email = 'admin@acme.com';
+    const passwordPlain = 'admin123';
+    const rootEmail = 'root@platform.com';
+    const rootPasswordPlain = 'Root123!';
     const passwordHash = await argon2.hash(passwordPlain);
+    const rootPasswordHash = await argon2.hash(rootPasswordPlain);
 
     /**
      * Ajustá ESTA parte según tu schema.
@@ -57,8 +60,8 @@ export default async function globalSetup() {
       },
       create: {
         id: tenantId,
-        slug: 'tenant-1',
-        name: 'Tenant Test',
+        slug: tenantSlug,
+        name: 'Acme Inc',
         // si tu Tenant tiene campos obligatorios (ej: domain), agregalos
         // domain: "test.local",
       },
@@ -79,10 +82,44 @@ export default async function globalSetup() {
       });
     }
 
+    const root = await prisma.user.findFirst({
+      where: {
+        tenantId: null,
+        email: rootEmail,
+        role: 'SUPER_ADMIN',
+      },
+      select: { id: true },
+    });
+
+    if (root) {
+      await prisma.user.update({
+        where: { id: root.id },
+        data: {
+          isActive: true,
+          passwordHash: rootPasswordHash,
+          role: 'SUPER_ADMIN',
+          tenantId: null,
+        },
+      });
+    } else {
+      await prisma.user.create({
+        data: {
+          tenantId: null,
+          email: rootEmail,
+          isActive: true,
+          role: 'SUPER_ADMIN',
+          passwordHash: rootPasswordHash,
+        },
+      });
+    }
+
     // Exponemos credenciales para los tests
     process.env.TEST_TENANT_ID = tenantId;
+    process.env.TEST_TENANT_SLUG = tenantSlug;
     process.env.TEST_EMAIL = email;
     process.env.TEST_PASSWORD = passwordPlain;
+    process.env.TEST_ROOT_EMAIL = rootEmail;
+    process.env.TEST_ROOT_PASSWORD = rootPasswordPlain;
   } finally {
     await prisma.$disconnect();
   }

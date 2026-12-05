@@ -1,101 +1,62 @@
-# 🔐 Test de Autenticación (Multi-Tenant por Subdominio)
+# Starter authentication smoke test
 
-## 1️⃣ Ejecutar Seed de Usuarios de Prueba
+## 1. Run the official seed
 
-Antes de probar la autenticación, ejecutar el seed:
-
-``` bash
-npx tsx prisma/seed/user-test.ts
+```bash
+npm run prisma:seed
 ```
 
-Esto creará los tenants y usuarios de prueba necesarios.
+## 2. Tenant login
 
-------------------------------------------------------------------------
+Send this request to the tenant host:
 
-## 2️⃣ Login por Subdominio
+```text
+POST http://acme.localhost:3000/api/v1/auth/login
+```
 
-El sistema es **multi-tenant por subdominio**, por lo tanto el tenant se
-resuelve automáticamente desde el `host`.
-
-### 📌 Ejemplo con tenant `acme`
-
-    POST http://acme.localhost:3002/api/v1/auth/login
-
-### Body (JSON)
-
-``` json
+```json
 {
   "email": "admin@acme.com",
   "password": "admin123"
 }
 ```
 
-### Resultado esperado
+The response contains an `accessToken` and sets an HttpOnly `rt` cookie.
 
-``` json
+## 3. Tenant refresh
+
+```text
+POST http://acme.localhost:3000/api/v1/auth/refresh
+```
+
+Send the `rt` cookie. A request body is not required when the cookie is present.
+
+## 4. Tenant logout
+
+```text
+POST http://acme.localhost:3000/api/v1/auth/logout
+```
+
+The refresh token is revoked and the cookie is cleared.
+
+## 5. Platform login
+
+```text
+POST http://localhost:3000/api/v1/platform/auth/login
+```
+
+```json
 {
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR..."
+  "email": "root@platform.com",
+  "password": "Root123!"
 }
 ```
 
-Además:
+Platform routes accept the root host only. A tenant subdomain is rejected.
 
--   Se setea automáticamente la cookie httpOnly `rt` (refresh token).
--   El `accessToken` debe enviarse en endpoints protegidos:
+## Notes
 
-```{=html}
-<!-- -->
-```
-    Authorization: Bearer ACCESS_TOKEN
-
-------------------------------------------------------------------------
-
-## 3️⃣ Refresh Token
-
-Permite rotar el refresh token y obtener un nuevo access token.
-
-    POST http://acme.localhost:3002/api/v1/auth/refresh
-
-No requiere body si la cookie `rt` está presente.
-
-### Respuesta esperada
-
-``` json
-{
-  "accessToken": "nuevo_access_token"
-}
-```
-
-El servidor: - Valida el refresh token - Genera nuevo access token -
-Rota el refresh token - Actualiza la cookie
-
-------------------------------------------------------------------------
-
-## 4️⃣ Logout
-
-Revoca el refresh token actual y limpia la cookie.
-
-    POST http://acme.localhost:3002/api/v1/auth/logout
-
-### Respuesta
-
-``` json
-{
-  "ok": true
-}
-```
-
-------------------------------------------------------------------------
-
-# ⚙️ Notas Importantes
-
--   En entorno local, `AUTH_COOKIE_SECURE` debe estar en `false`.
--   El sistema depende del subdominio para resolver el tenant.
--   La cookie `rt` tiene como path:
-
-```{=html}
-<!-- -->
-```
-    /api/v1/auth/refresh
-
-Por lo tanto, solo viaja al endpoint de refresh.
+- Keep `AUTH_COOKIE_SECURE=false` for local HTTP development.
+- Tenant resolution comes from the host, never from the request body.
+- Tenant refresh cookies use `/api/v1/auth`.
+- Platform refresh cookies use `/api/v1/platform/auth`.

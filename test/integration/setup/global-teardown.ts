@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -13,8 +13,13 @@ export default async function globalTeardown(): Promise<void> {
     'test/integration/setup/.container-state.json',
   );
 
+  if (!existsSync(statePath)) {
+    return;
+  }
+
   const raw = readFileSync(statePath, 'utf-8');
   const { id } = JSON.parse(raw) as State;
 
   await execAsync(`docker rm -f ${id}`);
+  rmSync(statePath, { force: true });
 }
