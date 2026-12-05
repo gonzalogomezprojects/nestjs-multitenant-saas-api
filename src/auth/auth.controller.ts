@@ -2,11 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Headers,
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiCookieAuth,
@@ -37,9 +38,14 @@ export class AuthController {
     return this.config.get<string>('AUTH_REFRESH_COOKIE_NAME') ?? 'rt';
   }
 
+  private cookiePath() {
+    return '/api/v1/auth';
+  }
+
   private setRefreshCookie(res: Response, token: string) {
-    const secure =
-      (this.config.get<string>('AUTH_COOKIE_SECURE') ?? 'false') === 'true';
+    const secureValue =
+      this.config.get<string | boolean>('AUTH_COOKIE_SECURE') ?? false;
+    const secure = secureValue === true || secureValue === 'true';
     const sameSite = (this.config.get<string>('AUTH_COOKIE_SAMESITE') ??
       'lax') as 'lax' | 'strict' | 'none';
 
@@ -47,15 +53,17 @@ export class AuthController {
       httpOnly: true,
       secure,
       sameSite,
-      path: '/api/v1/auth/refresh', // cookie solo viaja al refresh endpoint
+      path: this.cookiePath(),
     });
   }
 
   private clearRefreshCookie(res: Response) {
-    res.clearCookie(this.cookieName(), { path: '/api/v1/auth/refresh' });
+    res.clearCookie(this.cookieName(), { path: this.cookiePath() });
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ auth: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Login → devuelve accessToken y setea refresh cookie (rt)',
   })
@@ -72,10 +80,6 @@ export class AuthController {
       throw new BadRequestException('Tenant not resolved from host');
 
     this.logger.info({ tenantId, email: dto.email }, 'auth.login requested');
-    // pro: el tenantId debería venir de resolver tenantSlug o de un guard.
-    if (!tenantId) {
-      return { error: 'Missing x-tenant-id header' };
-    }
 
     const { accessToken, refreshToken } = await this.auth.login({
       tenantId,
@@ -105,14 +109,14 @@ export class AuthController {
 
     this.logger.info(
       {
-        cookieToken,
-        refreshToken,
+        hasCookieToken: Boolean(cookieToken),
+        hasBodyRefreshToken: Boolean(dto.refreshToken),
       },
       'auth.refresh requested',
     );
 
     if (!refreshToken) {
-      return { error: 'Missing refresh token (cookie or body)' };
+      throw new BadRequestException('Missing refresh token (cookie or body)');
     }
 
     const out = await this.auth.refresh({ refreshToken });
@@ -128,7 +132,7 @@ export class AuthController {
 
     this.logger.info(
       {
-        hasCookie,
+        hasCookie: Boolean(hasCookie),
       },
       'auth.logout requested',
     );

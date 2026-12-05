@@ -4,14 +4,17 @@ const config: Config = {
   displayName: 'unit',
   testEnvironment: 'node',
   rootDir: '.',
-  testMatch: ['<rootDir>/test/unit/**/*.spec.ts'],
+  testMatch: [
+    '<rootDir>/test/unit/**/*.spec.ts',
+    '<rootDir>/src/health/**/*.spec.ts',
+  ],
   transform: { '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
   moduleFileExtensions: ['ts', 'js', 'json'],
   clearMocks: true,
   restoreMocks: true,
 
   // Coverage
-  collectCoverage: true,
+  collectCoverage: false,
   coverageDirectory: '<rootDir>/coverage/unit',
   coverageReporters: ['text', 'lcov', 'html'],
   collectCoverageFrom: [

@@ -6,21 +6,26 @@ import {
 import type { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { ClsService } from 'nestjs-cls';
+import { SKIP_TENANCY, TENANCY_ID } from '../common/tenancy/tenancy.constants';
 
 @Injectable()
 export class TenantResolverMiddleware implements NestMiddleware {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly cls: ClsService,
   ) {}
 
   private hostname(req: Request): string {
-    const raw =
-      (req.headers['x-forwarded-host'] as string | undefined) ??
-      req.headers.host ??
-      '';
-    const first = raw.split(',')[0]?.trim() ?? '';
-    return first.split(':')[0] ?? '';
+    return req.hostname.toLowerCase().replace(/\.$/, '');
+  }
+
+  private isPlatformRequest(req: Request): boolean {
+    const path = String(req.originalUrl ?? req.path ?? req.url ?? '').split(
+      '?',
+    )[0];
+    return path === '/api/v1/platform' || path.startsWith('/api/v1/platform/');
   }
 
   private tenantSlugFromHost(hostname: string): string | null {
@@ -38,6 +43,17 @@ export class TenantResolverMiddleware implements NestMiddleware {
   }
 
   async use(req: Request, _res: Response, next: NextFunction) {
+    if (!this.cls.isActive()) {
+      await this.cls.run(() => this.use(req, _res, next));
+      return;
+    }
+
+    if (this.isPlatformRequest(req)) {
+      // Platform operations are the only explicit global-data bypass.
+      this.cls.set(SKIP_TENANCY, true);
+      return next();
+    }
+
     const host = this.hostname(req);
     if (!host) return next();
 
@@ -49,6 +65,7 @@ export class TenantResolverMiddleware implements NestMiddleware {
 
     if (byDomain) {
       req.tenant = byDomain;
+      this.cls.set(TENANCY_ID, byDomain.id);
       return next();
     }
 
@@ -65,6 +82,7 @@ export class TenantResolverMiddleware implements NestMiddleware {
       throw new BadRequestException(`Unknown tenant for host: ${host}`);
 
     req.tenant = tenant;
+    this.cls.set(TENANCY_ID, tenant.id);
     return next();
   }
 }

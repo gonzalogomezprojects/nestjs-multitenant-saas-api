@@ -26,7 +26,7 @@ Estado actual: módulo básico funcional con creación multi-tenant.
 
 -   [ ] Paginación profesional (total, totalPages, meta)
 -   [ ] Orden dinámico (createdAt, name)
--   [ ] Unique email por tenant (@@unique([tenantId, email]))
+-   [x] Unique email por tenant (@@unique([tenantId, email]))
 -   [ ] Manejo elegante de error de duplicado
 
 ------------------------------------------------------------------------
@@ -58,7 +58,7 @@ Estado actual: módulo básico funcional con creación multi-tenant.
 
 -   [ ] Rate limit en creación masiva
 -   [ ] Validar SUPER_ADMIN no use endpoints tenant
--   [ ] Tests de aislamiento cross-tenant
+-   [x] Tests de aislamiento cross-tenant
 -   [ ] Tests e2e clients
 
 ------------------------------------------------------------------------

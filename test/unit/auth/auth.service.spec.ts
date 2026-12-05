@@ -1,6 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import type { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../../../src/auth/auth.service';
@@ -151,6 +149,7 @@ describe('AuthService (unit)', () => {
         jti: 'jti-old',
         userId: 'u1',
         tokenHash: 'hash_old',
+        expiresAt: new Date(Date.now() + 60_000),
         revokedAt: null,
       } as never);
 
@@ -231,6 +230,7 @@ describe('AuthService (unit)', () => {
         jti: 'jti-old',
         userId: 'u1',
         tokenHash: 'hash_old',
+        expiresAt: new Date(Date.now() + 60_000),
         revokedAt: null,
       } as never);
 
@@ -242,6 +242,34 @@ describe('AuthService (unit)', () => {
 
       expect(prisma.refreshToken?.updateMany).toHaveBeenCalledWith({
         where: { userId: 'u1', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+    });
+
+    it('si refresh expiró en DB -> Forbidden y revoca el jti actual', async () => {
+      asMock<jest.Mock>(jwt.verifyAsync).mockResolvedValue({
+        sub: 'u1',
+        tenantId: 't1',
+        role: 'ADMIN',
+        jti: 'jti-expired',
+      });
+
+      prisma.refreshToken?.findUnique?.mockResolvedValue({
+        jti: 'jti-expired',
+        userId: 'u1',
+        tokenHash: 'hash_old',
+        expiresAt: new Date(Date.now() - 60_000),
+        revokedAt: null,
+      } as never);
+
+      prisma.refreshToken?.update?.mockResolvedValue({} as never);
+
+      await expect(
+        service.refresh({ refreshToken: 'expired-token' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(prisma.refreshToken?.update).toHaveBeenCalledWith({
+        where: { jti: 'jti-expired' },
         data: { revokedAt: expect.any(Date) },
       });
     });
@@ -275,6 +303,71 @@ describe('AuthService (unit)', () => {
 
       expect(prisma.refreshToken?.updateMany).not.toHaveBeenCalled();
       expect(res).toEqual({ ok: true });
+    });
+  });
+
+  describe('loginPlatform', () => {
+    it('login platform OK -> devuelve tokens', async () => {
+      prisma.user?.findMany?.mockResolvedValue([
+        {
+          id: 'root-1',
+          tenantId: null,
+          role: 'SUPER_ADMIN',
+          passwordHash: 'hash_db',
+        },
+      ] as never);
+
+      asMock<jest.Mock>(argon2.verify).mockResolvedValue(true);
+      asMock<jest.Mock>(randomUUID).mockReturnValue('root-jti');
+      asMock<jest.Mock>(jwt.signAsync)
+        .mockResolvedValueOnce('platform-access')
+        .mockResolvedValueOnce('platform-refresh');
+      asMock<jest.Mock>(argon2.hash).mockResolvedValue('platform-refresh-hash');
+      prisma.refreshToken?.create?.mockResolvedValue({} as never);
+
+      const res = await service.loginPlatform({
+        email: 'root@platform.com',
+        password: 'Root123!',
+      });
+
+      expect(prisma.user?.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            email: 'root@platform.com',
+            role: 'SUPER_ADMIN',
+          }),
+          take: 2,
+        }),
+      );
+
+      expect(res).toEqual({
+        accessToken: 'platform-access',
+        refreshToken: 'platform-refresh',
+      });
+    });
+
+    it('si hay más de un SUPER_ADMIN con el mismo email -> Unauthorized', async () => {
+      prisma.user?.findMany?.mockResolvedValue([
+        {
+          id: 'root-1',
+          tenantId: null,
+          role: 'SUPER_ADMIN',
+          passwordHash: 'hash_1',
+        },
+        {
+          id: 'root-2',
+          tenantId: null,
+          role: 'SUPER_ADMIN',
+          passwordHash: 'hash_2',
+        },
+      ] as never);
+
+      await expect(
+        service.loginPlatform({
+          email: 'root@platform.com',
+          password: 'Root123!',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
   });
 });

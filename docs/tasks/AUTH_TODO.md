@@ -28,18 +28,23 @@ Elevar el módulo de autenticación a nivel **production-grade SaaS multi-tenant
 
 En `AuthService.refresh()` agregar:
 
-- [ ] Verificar `row.expiresAt < new Date()`
-- [ ] Si expirado → revocar y lanzar error
+- [x] Verificar `row.expiresAt < new Date()`
+- [x] Si expirado → revocar y lanzar error
 
 ---
 
 ## 3️⃣ Rate limiting en login
 
-- [ ] Instalar `@nestjs/throttler`
-- [ ] Limitar intentos de login (ej: 5 por minuto)
-- [ ] Aplicar `@UseGuards(ThrottlerGuard)` en login
+- [x] Instalar `@nestjs/throttler`
+- [x] Limitar intentos de login (5 por minuto)
+- [x] Aplicar `@UseGuards(ThrottlerGuard)` en tenant and platform login
 
 ---
+
+## Completed in this change
+
+- [x] Load the user from the database in `JwtStrategy`
+- [x] Reject inactive or deleted users
 
 ## 4️⃣ Validar usuario activo en refresh
 
@@ -151,4 +156,4 @@ Al completar todo:
 - 2FA
 - Gestión de sesiones activas por usuario
 - Device binding
-- IP binding opcional 
+- IP binding opcional

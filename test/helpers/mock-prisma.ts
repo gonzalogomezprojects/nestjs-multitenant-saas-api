@@ -14,6 +14,10 @@ export function createPrismaMock(): PrismaMock {
   return {
     user: {
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
+      create: jest.fn(),
     },
     refreshToken: {
       create: jest.fn(),

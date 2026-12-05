@@ -7,6 +7,8 @@ export const envValidationSchema = Joi.object({
 
   PORT: Joi.number().integer().min(1).max(65535).default(3000),
 
+  TRUST_PROXY: Joi.number().integer().min(0).default(0),
+
   DATABASE_URL: Joi.string().uri().required(),
 
   JWT_ACCESS_SECRET: Joi.string().min(10).required(),
@@ -21,4 +23,5 @@ export const envValidationSchema = Joi.object({
   AUTH_REFRESH_COOKIE_NAME: Joi.string().default('rt'),
   AUTH_COOKIE_SECURE: Joi.boolean().default(false),
   AUTH_COOKIE_SAMESITE: Joi.string().default('lax'),
+  APP_ROOT_DOMAIN: Joi.string().hostname().required(),
 });

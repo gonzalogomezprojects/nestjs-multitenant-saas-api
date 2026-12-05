@@ -9,7 +9,7 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  private _extendedClient: any;
+  private _extendedClient: Record<PropertyKey, unknown>;
 
   constructor(private readonly config: ConfigService) {
     const connectionString =
@@ -30,7 +30,10 @@ export class PrismaService
     });
 
     // Inicializamos la extensión
-    this._extendedClient = this.$extends(tenancyExtension);
+    this._extendedClient = this.$extends(tenancyExtension) as unknown as Record<
+      PropertyKey,
+      unknown
+    >;
 
     // Retornamos un Proxy para que todas las llamadas a modelos usen la extensión
     return new Proxy(this, {
@@ -40,7 +43,7 @@ export class PrismaService
           return this._extendedClient[prop];
         }
         // Si no, usamos el target original (PrismaClient)
-        return target[prop];
+        return Reflect.get(target, prop);
       },
     });
   }

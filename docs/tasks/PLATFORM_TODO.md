@@ -19,7 +19,7 @@
 -   [ ] Impersonation
 -   [ ] Auditoría de acciones SUPER_ADMIN
 -   [ ] Gestión de planes / billing
--   [ ] Rate limit sensible
+-   [x] Rate limit sensible on platform login
 
 ## 🔵 Seguridad
 

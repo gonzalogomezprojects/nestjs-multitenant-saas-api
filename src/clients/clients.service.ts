@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 import { QueryClientsDto } from './dto/query-client.dto';
@@ -10,7 +10,7 @@ export class ClientsService {
 
   async create(tenantId: string, dto: CreateClientDto) {
     return this.prisma.client.create({
-      data: dto as any,
+      data: { ...dto, tenantId },
     });
   }
 
@@ -19,6 +19,7 @@ export class ClientsService {
 
     return this.prisma.client.findMany({
       where: {
+        tenantId,
         ...(search && {
           OR: [
             { name: { contains: search, mode: 'insensitive' } },
@@ -34,11 +35,7 @@ export class ClientsService {
 
   async findOne(tenantId: string, id: string) {
     const client = await this.prisma.client.findFirst({
-      where: { id },
-      include: {
-        orders: true,
-        tickets: true,
-      },
+      where: { id, tenantId },
     });
 
     if (!client) throw new NotFoundException('Client not found');
@@ -48,13 +45,13 @@ export class ClientsService {
 
   async update(tenantId: string, id: string, dto: UpdateClientDto) {
     const exists = await this.prisma.client.findFirst({
-      where: { id },
+      where: { id, tenantId },
     });
 
     if (!exists) throw new NotFoundException('Client not found');
 
     return this.prisma.client.update({
-      where: { id },
+      where: { id, tenantId },
       data: dto,
     });
   }

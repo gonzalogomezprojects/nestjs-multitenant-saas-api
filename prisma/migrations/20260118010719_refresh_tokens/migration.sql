@@ -1,12 +1,13 @@
-/*
-  Warnings:
+-- Add the column nullable so existing refresh-token rows can be backfilled.
+ALTER TABLE "RefreshToken" ADD COLUMN "jti" TEXT;
 
-  - A unique constraint covering the columns `[jti]` on the table `RefreshToken` will be added. If there are existing duplicate values, this will fail.
-  - Added the required column `jti` to the `RefreshToken` table without a default value. This is not possible if the table is not empty.
+-- PostgreSQL provides md5 without requiring an extension. The primary key and
+-- current timestamp make each generated value unique for the existing rows.
+UPDATE "RefreshToken"
+SET "jti" = md5("id" || ':' || clock_timestamp()::text || ':' || random()::text)
+WHERE "jti" IS NULL;
 
-*/
--- AlterTable
-ALTER TABLE "RefreshToken" ADD COLUMN     "jti" TEXT NOT NULL;
+ALTER TABLE "RefreshToken" ALTER COLUMN "jti" SET NOT NULL;
 
 -- CreateIndex
 CREATE UNIQUE INDEX "RefreshToken_jti_key" ON "RefreshToken"("jti");
